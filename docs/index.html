@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prioritizing Content for Refresh Using Search Performance Signals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #faf9f6;
+    --ink: #1b1d22;
+    --ink-soft: #4a4e58;
+    --line: #dedad0;
+    --signal: #3452d6;
+    --signal-dim: #eef0fc;
+    --amber: #c47a1f;
+    --amber-dim: #fbf1e2;
+    --mono: #6b6f78;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    font-size:16px;
+    line-height:1.65;
+  }
+  .layout{
+    display:grid;
+    grid-template-columns:220px minmax(0,760px);
+    justify-content:center;
+    gap:64px;
+    max-width:1100px;
+    margin:0 auto;
+    padding:0 24px;
+  }
+  nav{
+    position:sticky;
+    top:48px;
+    align-self:start;
+    padding-top:120px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;
+    display:none;
+  }
+  nav a{
+    display:block;
+    color:var(--ink-soft);
+    text-decoration:none;
+    padding:6px 0;
+    border-left:2px solid var(--line);
+    padding-left:14px;
+    transition:color .15s, border-color .15s;
+  }
+  nav a:hover{color:var(--signal); border-color:var(--signal);}
+  @media(min-width:920px){ nav{display:block;} }
+
+  header.hero{
+    padding:96px 0 56px;
+    border-bottom:1px solid var(--line);
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--signal);
+    margin-bottom:22px;
+  }
+  h1{
+    font-family:'Fraunces',serif;
+    font-optical-sizing:auto;
+    font-weight:500;
+    font-size:clamp(2.1rem, 4vw, 3.1rem);
+    line-height:1.12;
+    margin:0 0 28px;
+    letter-spacing:-0.01em;
+  }
+  .abstract{
+    font-size:17.5px;
+    color:var(--ink-soft);
+    max-width:66ch;
+  }
+  .abstract strong{color:var(--ink); font-weight:600;}
+
+  main{padding:56px 0 120px;}
+  section{margin-bottom:64px; scroll-margin-top:40px;}
+  .sec-num{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;
+    color:var(--mono);
+    display:block;
+    margin-bottom:10px;
+  }
+  h2{
+    font-family:'Fraunces',serif;
+    font-weight:500;
+    font-size:1.65rem;
+    margin:0 0 22px;
+    letter-spacing:-0.005em;
+  }
+  h3{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:1rem;
+    margin:28px 0 10px;
+    color:var(--ink);
+  }
+  p{margin:0 0 16px; max-width:70ch;}
+  ul, ol{margin:0 0 16px; padding-left:22px;}
+  li{margin-bottom:8px; max-width:66ch;}
+  code, .code{
+    font-family:'JetBrains Mono',monospace;
+    font-size:.85em;
+    background:var(--signal-dim);
+    color:var(--signal);
+    padding:1px 5px;
+    border-radius:3px;
+  }
+
+  .callout{
+    border-left:3px solid var(--signal);
+    background:var(--signal-dim);
+    padding:16px 20px;
+    border-radius:0 4px 4px 0;
+    margin:24px 0;
+    font-size:15px;
+  }
+  .callout p:last-child{margin-bottom:0;}
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    margin:22px 0;
+    font-size:14.5px;
+  }
+  th, td{
+    text-align:left;
+    padding:10px 14px;
+    border-bottom:1px solid var(--line);
+  }
+  th{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--mono);
+    font-weight:500;
+  }
+  td.num, th.num{font-family:'JetBrains Mono',monospace; text-align:right;}
+  tr.highlight td{background:var(--amber-dim); font-weight:600;}
+
+  figure{margin:28px 0;}
+  figure img{
+    width:100%;
+    border:1px solid var(--line);
+    border-radius:6px;
+  }
+  figcaption{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    color:var(--mono);
+    margin-top:10px;
+  }
+
+  .playbook{
+    display:grid;
+    gap:14px;
+    margin:22px 0;
+  }
+  .play{
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:18px 20px;
+    background:#fff;
+  }
+  .play .tag{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    padding:2px 8px;
+    border-radius:3px;
+    display:inline-block;
+    margin-bottom:10px;
+  }
+  .tag.high{background:var(--amber-dim); color:var(--amber);}
+  .tag.med{background:var(--signal-dim); color:var(--signal);}
+  .tag.low{background:#eee; color:var(--mono);}
+  .play p{margin:0; font-size:14.5px;}
+  .play .action{font-weight:600; margin-top:8px;}
+
+  .todo{
+    border:1px dashed #b8b2a3;
+    background:#f3f0e8;
+    padding:10px 14px;
+    border-radius:4px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;
+    color:var(--amber);
+    margin:16px 0;
+  }
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:40px 0 80px;
+    font-size:14px;
+    color:var(--ink-soft);
+  }
+  footer a{color:var(--signal);}
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <nav>
+    <a href="#intro">01 · Introduction</a>
+    <a href="#data">02 · Data</a>
+    <a href="#methodology">03 · Methodology</a>
+    <a href="#results">04 · Results</a>
+    <a href="#limitations">05 · Limitations</a>
+    <a href="#recommendations">06 · Recommendations</a>
+    <a href="#reproducibility">07 · Reproducibility</a>
+  </nav>
+
+  <div>
+    <header class="hero">
+      <div class="eyebrow">Search Intelligence · Capstone Research</div>
+      <h1>Prioritizing Content for Refresh Using Search Performance Signals</h1>
+      <p class="abstract">
+        Content teams need a repeatable way to decide which pages to review first as search performance changes over time.
+        This project built and evaluated a system to rank content pages by refresh priority, using a month of Google Search
+        Console data (March 2026) split into an early "decision" window and a later held-out window to avoid leakage.
+        A transparent rule-based baseline &mdash; flagging pages with worsening search position or underperforming
+        click-through rates &mdash; was compared against a Random Forest model, both validated with client-grouped
+        cross-validation to prevent data from the same client leaking across train and test sets. Averaged across five folds,
+        the Random Forest <strong>modestly outperformed the baseline</strong> at precision@50 (0.46 vs. 0.41) and
+        precision@100 (0.47 vs. 0.43), while both clearly beat the 0.34 base rate. The result is a small but real,
+        decision-support improvement over hand-written rules for identifying pages worth a content team's attention &mdash;
+        not a causal explanation of why pages decline, and not a guarantee for any single page.
+      </p>
+    </header>
+
+    <main>
+
+      <section id="intro">
+        <span class="sec-num">01</span>
+        <h2>Introduction</h2>
+        <p>
+          Search visibility isn't static &mdash; pages that once ranked well and drove traffic can quietly decline, while
+          others recover or keep growing, and content teams rarely have the bandwidth to review every page manually.
+          The decision this work supports is simple but high-stakes for a small team: <em>which pages should be reviewed
+          first?</em> Get it wrong and traffic keeps leaking away from pages nobody noticed were slipping, or the team
+          wastes hours reviewing pages that were never actually a problem.
+        </p>
+        <p>
+          This project builds a repeatable, explainable way to answer that question using real search performance data,
+          and checks whether a trained model can meaningfully improve on a simple, transparent hand-written rule &mdash;
+          rather than assuming a model is automatically better just because it's more complex.
+        </p>
+      </section>
+
+      <section id="data">
+        <span class="sec-num">02</span>
+        <h2>Data</h2>
+        <p>
+          This project uses the FlyRank ML Internship warehouse, released via Hugging Face, specifically the
+          <code>fact_content_daily_performance</code> table &mdash; daily search performance metrics per content page per
+          client, sourced from Google Search Console. The analysis window is <strong>March 2026</strong>, split into two
+          non-overlapping periods: an early <strong>decision window</strong> (days 1&ndash;15) used to build every feature,
+          and a later <strong>held-out window</strong> (days 16&ndash;end) used only to define the outcome label, so no
+          feature ever has access to the future it's trying to predict.
+        </p>
+        <p>
+          Only rows with confirmed data availability (<code>gsc_data_available IS TRUE</code>) were included; rows without
+          confirmed availability were excluded, since their metric values may be placeholders rather than real observed
+          zeros. GA4-derived columns were considered but excluded from this iteration, since their own availability flag
+          was not independently verified with the same rigor applied to the search console data.
+        </p>
+        <div class="callout">
+          <p>All identifiers used throughout (<code>client_hash_id</code>, <code>content_hash_id</code>) are anonymized
+          hashes &mdash; no client names, domains, or URLs appear anywhere in this work.</p>
+        </div>
+      </section>
+
+      <section id="methodology">
+        <span class="sec-num">03</span>
+        <h2>Methodology</h2>
+
+        <h3>Label definition</h3>
+        <p>
+          A page is labeled <code>is_declining = 1</code> if its average search impressions in the held-out window fall
+          at least 20% below its average impressions in the decision window. This is treated explicitly as a
+          <strong>proxy</strong> for decline, not ground truth &mdash; impression drops can reflect seasonality, SERP
+          layout changes, or algorithm shifts unrelated to content quality, so any claim drawn from this label is
+          directional and decision-support, never causal.
+        </p>
+
+        <h3>Baseline rule</h3>
+        <p>
+          A transparent, hand-written rule was built first, before any model, so there was something honest to beat.
+          The rule combines two signals, each computed only from the decision window: <strong>stale</strong> &mdash;
+          whether a page's average search position worsened week-over-week (day 1&ndash;7 vs. day 8&ndash;15) beyond a
+          1.0-position stable band; <strong>quick_win</strong> &mdash; whether a page ranks in the top 10 positions but
+          its click-through rate falls below the median CTR for pages at that position. The final score is
+          <code>(stale + quick_win) &times; visible &times; impressions</code>, where <code>visible</code> requires at
+          least 50 impressions in the decision window &mdash; deliberately using no fitted weights, so every term in the
+          score is traceable by hand.
+        </p>
+
+        <h3>Model</h3>
+        <p>
+          A Random Forest classifier was trained on the same six decision-window features available to the baseline rule
+          (average position, CTR, week-over-week position change, organic sessions, AI-referral sessions, impressions)
+          &mdash; no additional information, so any improvement reflects better modeling of the same signals, not access
+          to more data. A Logistic Regression model was included as a simpler comparison point, to test whether the added
+          complexity of a tree ensemble was actually earning its keep.
+        </p>
+
+        <h3>Validation design</h3>
+        <p>
+          Pages from the same client likely share systematic traits &mdash; site quality, publishing cadence, CMS &mdash;
+          so a random row-level split would let the model see some of a client's pages during training and be tested on
+          others, leaking client-level signal across the split. All evaluation therefore uses <code>GroupKFold</code>
+          cross-validation grouped by <code>client_hash_id</code>, with 5 folds, so entire clients are held out together
+          and never split across train and test. Each fold's train/test client sets were explicitly checked in code to
+          confirm zero overlap. This grouped design, combined with the decision/held-out time split described above,
+          ensures both no client leakage and no future-information leakage.
+        </p>
+
+        <h3>Evaluation metric</h3>
+        <p>
+          Precision@K (K = 20, 50, 100) was used throughout, always reported alongside the label's base rate &mdash; a
+          precision score is only meaningful relative to what random selection would already achieve.
+        </p>
+      </section>
+
+      <section id="results">
+        <span class="sec-num">04</span>
+        <h2>Results</h2>
+        <p>
+          An initial single train/test split suggested the baseline rule clearly outperformed both models. This turned
+          out to be an artifact of the small number of distinct clients (37 total) &mdash; a single split produces
+          high-variance test sets when there are this few groups to divide. A 5-fold <code>GroupKFold</code> evaluation
+          gives a more trustworthy picture:
+        </p>
+
+        <table>
+          <thead>
+            <tr><th>Method</th><th class="num">Precision@20</th><th class="num">Precision@50</th><th class="num">Precision@100</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Baseline rule</td><td class="num">0.43</td><td class="num">0.41</td><td class="num">0.43</td></tr>
+            <tr class="highlight"><td>Random Forest</td><td class="num">0.43</td><td class="num">0.46</td><td class="num">0.47</td></tr>
+            <tr><td>Base rate</td><td class="num">0.34</td><td class="num">0.34</td><td class="num">0.34</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:13px; color:var(--mono); margin-top:-8px;">Values are averages across 5 folds, computed on held-out clients.</p>
+
+        <figure>
+          <img src="precision_at_k_comparison.png" alt="Bar chart comparing baseline rule and Random Forest precision at K=20, 50, 100 against the base rate">
+          <figcaption>Fig. 1 &mdash; Precision@K, baseline vs. Random Forest, 5-fold GroupKFold average.</figcaption>
+        </figure>
+
+        <p>
+          Both methods clearly and consistently beat the base rate at every K, confirming both are doing genuine work,
+          not just reflecting how common declining pages are. Random Forest ties the baseline at the very top of the
+          ranked list (precision@20) but shows a modest, consistent edge further down the list (precision@50 and
+          precision@100) &mdash; the range most relevant to a content team's actual weekly review capacity, since teams
+          rarely review only the top 20 pages and skip the rest.
+        </p>
+        <p>
+          Permutation importance on the Random Forest showed low importance scores across all six features individually,
+          suggesting the model's advantage comes from combining weak signals rather than leaning heavily on any single
+          one &mdash; consistent with the intuition that decline is multi-causal rather than driven by one dominant
+          factor.
+        </p>
+        <p>
+          Fold-to-fold results varied meaningfully (base rate ranged from 0.25 to 0.44 across folds, reflecting real
+          differences between client groups), which is itself a finding: with only 37 clients, any single evaluation
+          split should be treated cautiously, and the 5-fold average is the more defensible number to report.
+        </p>
+      </section>
+
+      <section id="limitations">
+        <span class="sec-num">05</span>
+        <h2>Limitations &amp; honest framing</h2>
+        <ul>
+          <li><strong>Small client count.</strong> Only 37 distinct clients appear in this slice. The single-split
+          evaluation initially suggested the baseline clearly won; only after 5-fold cross-validation did a more
+          balanced picture emerge. With this few groups, any reported number &mdash; including the 5-fold average
+          itself &mdash; should be read as a reasonable estimate, not a precise one.</li>
+          <li><strong>The decline label is a proxy, not ground truth.</strong> A 20% drop in impressions week-over-week
+          can reflect genuine content decay, but equally seasonality, a SERP layout change, or an algorithm update
+          unrelated to the page's actual quality or relevance.</li>
+          <li><strong>Single-month window.</strong> All features and labels come from March 2026 alone. Content
+          performance can have seasonal patterns a single month can't capture &mdash; results should not be assumed to
+          generalize to other months without re-checking.</li>
+          <li><strong>GA4 signals were excluded.</strong> GA4 availability was not independently verified with the same
+          rigor as Search Console availability, so those columns were left out of the feature set &mdash; the model may
+          be missing genuinely useful engagement signals.</li>
+          <li><strong>The rule and the label share underlying logic.</strong> The baseline rule's <code>stale</code>
+          flag and the label's decline definition both use search position and impression trends &mdash; related but
+          not identical measures, computed on non-overlapping time windows. A deliberate design choice, stated plainly
+          rather than left implicit.</li>
+          <li><strong>This is decision-support, not prediction of Google's algorithm.</strong> Nothing in this work
+          claims to model or predict how Google's ranking systems behave. It ranks pages by observed, historical signals
+          to help a human team prioritize review &mdash; a human should always make the final call.</li>
+        </ul>
+      </section>
+
+      <section id="recommendations">
+        <span class="sec-num">06</span>
+        <h2>Ranked recommendations</h2>
+        <p>
+          Rather than listing individual anonymized page IDs, this translates the ranked queue into a repeatable
+          playbook a content team can apply directly.
+        </p>
+
+        <div class="playbook">
+          <div class="play">
+            <span class="tag high">Review first &mdash; stale + quick win</span>
+            <p>Position slipping <em>and</em> CTR underperforming, on pages with meaningful traffic. Both signals
+            agreeing, backed by real impression volume, is the strongest evidence something is actually wrong.</p>
+            <p class="action">Action: full content review &mdash; check search intent match, refresh outdated
+            information, and revisit title/meta description.</p>
+          </div>
+          <div class="play">
+            <span class="tag med">Review next &mdash; quick win only</span>
+            <p>Position is fine (top 10), but CTR lags similar pages at that rank.</p>
+            <p class="action">Action: a metadata problem, not a content problem &mdash; prioritize title tag and meta
+            description testing before touching the body content.</p>
+          </div>
+          <div class="play">
+            <span class="tag med">Monitor closely &mdash; position slipping only</span>
+            <p>Ranking is trending worse week-over-week, but CTR still looks normal for its current position.</p>
+            <p class="action">Action: don't rewrite yet &mdash; confirm the slip persists past one more reporting
+            cycle before escalating.</p>
+          </div>
+          <div class="play">
+            <span class="tag low">No action</span>
+            <p>Neither signal fired.</p>
+            <p class="action">Action: deprioritize; recheck next month.</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <p>A caution for whoever uses this list: the model and rule both rank <em>relative</em> risk within this
+          March slice &mdash; they don't guarantee any single flagged page is actually declining, and a page outside the
+          top of the list isn't guaranteed to be safe. This queue is a starting point for a human reviewer's attention,
+          not a replacement for their judgment.</p>
+        </div>
+      </section>
+
+      <section id="reproducibility">
+        <span class="sec-num">07</span>
+        <h2>Reproducibility</h2>
+        <p>
+          All code and notebooks referenced in this paper are available in the accompanying GitHub repository, under
+          <code>work/notebooks/</code>:
+        </p>
+        <ul>
+          <li><code>w01_research_question.ipynb</code> &mdash; lane selection and research question framing</li>
+          <li><code>w02_ml_task_framing.ipynb</code> &mdash; ML task type, target/proxy definition, success metric</li>
+          <li><code>w03_data_contract.ipynb</code> &mdash; data contract, grain/availability verification, feature bucketing</li>
+          <li><code>w04_baseline_score.ipynb</code> &mdash; baseline rule, signal validation, precision@K evaluation, top-20 review with leakage checks</li>
+          <li><code>w05_model.ipynb</code> &mdash; Random Forest and Logistic Regression models, grouped train/test split, 5-fold GroupKFold cross-validation, permutation importance</li>
+        </ul>
+        <p>
+          The full analysis runs on <code>month = '2026-03'</code> of the <code>fact_content_daily_performance</code>
+          table from the FlyRank ML Internship warehouse (Hugging Face, gated access, instant approval). No credentials,
+          raw exports, or private data are committed to the repository &mdash; only code, aggregated results, and this
+          write-up.
+        </p>
+        <p>
+          Repository: <a href="https://github.com/Mernaymann/flyrankAI-internship-ML-track" target="_blank" rel="noopener">github.com/Mernaymann/flyrankAI-internship-ML-track</a>
+        </p>
+      </section>
+
+    </main>
+
+    <footer>
+      <p>Built on the FlyRank ML Internship dataset. Data credit and program information:
+      <a href="https://flyrank.ai" target="_blank" rel="noopener">flyrank.ai</a></p>
+    </footer>
+  </div>
+</div>
+
+</body>
+</html>
